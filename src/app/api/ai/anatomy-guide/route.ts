@@ -785,8 +785,8 @@ export async function POST(req: NextRequest) {
     else if (/\b(leg curls?|hamstring curls?|nordic curls?|nordic|lying curls?|seated leg curls?|ham curls?)\b/i.test(norm) || (norm.includes("curl") && (norm.includes("leg") || norm.includes("hamstring")))) {
       matchedKey = "leg_curl";
     }
-    // 9. Posterior Chain: Hip Thrust & Glutes (Hip Thrust, Glute Bridge, Kickback)
-    else if (/\b(hip thrusts?|glute bridges?|kickbacks?|glute kickbacks?|glutes|adductor|adductors|adduction)\b/i.test(norm)) {
+    // 9. Posterior Chain: Hip Thrust & Glutes (Hip Thrust, Glute Drive, Glute Bridge, Kickback)
+    else if (/\b(hip thrusts?|glute drives?|glutedrive|glute bridges?|kickbacks?|glute kickbacks?|glutes?|adductor|adductors|adduction)\b/i.test(norm) || norm.includes("glute drive")) {
       matchedKey = "hip_thrust";
     }
     // 10. Posterior Chain: Hamstrings & Hip Hinge (RDL, Romanian, Stiff Leg, Good Morning)
@@ -848,12 +848,12 @@ export async function POST(req: NextRequest) {
 
     // Dynamic Intelligent Fallback: If coach added a custom exercise without direct keyword, synthesize based on root words
     if (!matchedKey) {
-      if (norm.includes("press")) matchedKey = "bench";
+      if (norm.includes("thrust") || norm.includes("glute") || norm.includes("drive")) matchedKey = "hip_thrust";
+      else if (norm.includes("press")) matchedKey = "bench";
       else if (norm.includes("pull")) matchedKey = "lat_pulldown";
       else if (norm.includes("raise")) matchedKey = "lateral_raise";
       else if (norm.includes("squat") || norm.includes("leg")) matchedKey = "squat";
       else if (norm.includes("curl")) matchedKey = "bicep_curl";
-      else if (norm.includes("thrust") || norm.includes("glute")) matchedKey = "hip_thrust";
       else if (norm.includes("hinge") || norm.includes("dead")) matchedKey = "deadlift";
       else matchedKey = "squat";
     }
