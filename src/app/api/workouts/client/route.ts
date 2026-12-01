@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { COLLIN_EMAIL, ensureCollinTrainingProgram } from "@/lib/collinProgram";
 
 export async function GET(req: NextRequest) {
   try {
@@ -18,6 +19,11 @@ export async function GET(req: NextRequest) {
     }
     if (!userId && !userEmail) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Auto-provision Collin's trainer-prescribed 3-Day Full Body Program idempotently
+    if (userEmail === COLLIN_EMAIL) {
+      await ensureCollinTrainingProgram(prisma);
     }
 
     const dbUser = userEmail

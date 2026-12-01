@@ -13,6 +13,15 @@ import { RemoveAssignedWorkoutsModal } from "./RemoveAssignedWorkoutsModal";
 
 export function getWeightClarification(name: string, isBodyweight?: boolean, category?: string | null): { header: string; hint: string; badge: string; badgeColor: string; bg: string } {
   const lower = (name || "").toLowerCase();
+  if (category === "WARMUP" || category === "STRETCHING") {
+    return {
+      header: "Warm-Up / Mobility (0 for BW)",
+      hint: "🔥 Dynamic warm-up or mobility drill. Enter 0 for bodyweight/band prep.",
+      badge: "Warm-Up & Mobility",
+      badgeColor: "#d97706",
+      bg: "#fffbeb",
+    };
+  }
   if (isBodyweight || category === "BODYWEIGHT" || lower.includes("pull-up") || lower.includes("chin-up") || lower.includes("dip") || lower.includes("push-up") || lower.includes("crunch") || lower.includes("bodyweight")) {
     return {
       header: "Added Wt (+lbs / 0 for BW)",

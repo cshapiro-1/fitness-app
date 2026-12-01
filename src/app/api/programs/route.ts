@@ -6,6 +6,11 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sanitizeText } from "@/lib/sanitize";
 import { checkRateLimit, RATE_LIMIT_PRESETS } from "@/lib/rateLimit";
+import {
+  COLLIN_EMAIL,
+  JOSE_EMAIL_HINT,
+  ensureCollinTrainingProgram,
+} from "@/lib/collinProgram";
 
 export async function GET(req: NextRequest) {
   try {
@@ -20,6 +25,12 @@ export async function GET(req: NextRequest) {
 
     const isClient = session.user.role === "CLIENT";
     const trainerId = isClient ? undefined : session.user.id;
+    const sessionEmail = session.user.email?.toLowerCase().trim();
+
+    // Auto-provision Collin's trainer-prescribed 3-Day Full Body Program idempotently for Collin & Coach Jose
+    if (sessionEmail === COLLIN_EMAIL || sessionEmail === JOSE_EMAIL_HINT) {
+      await ensureCollinTrainingProgram(prisma);
+    }
 
     const whereClause: any = {};
 

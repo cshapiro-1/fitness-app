@@ -1009,9 +1009,29 @@ export function ProgramPlanner({
                                       <CheckCircle2 size={11} /> Completed
                                     </span>
                                   ) : (
-                                    <span style={{ color: "#0284c7", fontWeight: 600 }}>
-                                      📅 {s.startedAt ? new Date(s.startedAt).toLocaleDateString(undefined, { month: "numeric", day: "numeric" }) : "Scheduled"}
-                                    </span>
+                                    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                      <span style={{ color: "#0284c7", fontWeight: 600 }}>
+                                        📅 {s.startedAt ? new Date(s.startedAt).toLocaleDateString(undefined, { month: "numeric", day: "numeric" }) : "Scheduled"}
+                                      </span>
+                                      {onStartPlannedWorkout && s.id && (
+                                        <button
+                                          type="button"
+                                          onClick={() => onStartPlannedWorkout(s.id)}
+                                          style={{
+                                            padding: "2px 7px",
+                                            borderRadius: "5px",
+                                            fontSize: "10px",
+                                            fontWeight: 700,
+                                            background: "#0284c7",
+                                            color: "#ffffff",
+                                            border: "none",
+                                            cursor: "pointer",
+                                          }}
+                                        >
+                                          Start
+                                        </button>
+                                      )}
+                                    </div>
                                   )}
                                 </div>
                               );
@@ -1034,6 +1054,29 @@ export function ProgramPlanner({
                     flexWrap: "wrap",
                   }}
                 >
+                  <button
+                    type="button"
+                    onClick={() => setPreviewingProgram(program)}
+                    style={{
+                      flex: isTrainer ? undefined : 1,
+                      padding: "7px 12px",
+                      borderRadius: "8px",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                      background: isTrainer ? "#f8fafc" : "#0284c7",
+                      border: isTrainer ? "1px solid #cbd5e1" : "none",
+                      color: isTrainer ? "#0f172a" : "#ffffff",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <Layers size={14} />
+                    <span>View Full Plan</span>
+                  </button>
+
                   {isTrainer && !isActive && (
                     <button
                       type="button"
@@ -2323,6 +2366,279 @@ export function ProgramPlanner({
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Full Program Details Preview Modal */}
+      {previewingProgram && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(15, 23, 42, 0.7)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+          onClick={() => setPreviewingProgram(null)}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              width: "100%",
+              maxWidth: "820px",
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
+              overflow: "hidden",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "space-between",
+                gap: "12px",
+                background: "#f8fafc",
+              }}
+            >
+              <div>
+                <h2 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                  {previewingProgram.name}
+                </h2>
+                {previewingProgram.description && (
+                  <p style={{ fontSize: "13px", color: "#475569", margin: "4px 0 0 0", lineHeight: 1.45 }}>
+                    {previewingProgram.description}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewingProgram(null)}
+                style={{ background: "transparent", border: "none", color: "#64748b", cursor: "pointer", padding: "4px" }}
+                aria-label="Close program details"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Scrollable Body */}
+            <div style={{ padding: "20px", overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: "18px" }}>
+              {/* Workout Days */}
+              {previewingProgram.workoutTemplates.map((day, dayIdx) => {
+                const warmups = (day.exercises || []).filter((e) => e.category === "WARMUP");
+                const mainLifts = (day.exercises || []).filter((e) => e.category !== "WARMUP");
+                const cadenceLabel =
+                  day.cadence === "MON" ? "Monday" :
+                  day.cadence === "WED" ? "Wednesday" :
+                  day.cadence === "FRI" ? "Friday" :
+                  day.cadence === "TUE" ? "Tuesday" :
+                  day.cadence === "THU" ? "Thursday" :
+                  day.cadence === "SAT" ? "Saturday" :
+                  day.cadence === "SUN" ? "Sunday" :
+                  `Day ${dayIdx + 1}`;
+
+                return (
+                  <div
+                    key={day.id || dayIdx}
+                    style={{
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "12px",
+                      overflow: "hidden",
+                      background: "#ffffff",
+                    }}
+                  >
+                    <div
+                      style={{
+                        background: "#f1f5f9",
+                        padding: "10px 14px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                        borderBottom: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <span style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
+                        {day.name}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          color: "#0369a1",
+                          background: "#e0f2fe",
+                          padding: "2px 8px",
+                          borderRadius: "999px",
+                        }}
+                      >
+                        {cadenceLabel}
+                      </span>
+                    </div>
+
+                    <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: "12px" }}>
+                      {warmups.length > 0 && (
+                        <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "8px", padding: "10px 12px" }}>
+                          <div style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "#b45309", marginBottom: "6px" }}>
+                            🔥 Warm-Up &amp; Mobility
+                          </div>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                            {warmups.map((ex, idx) => (
+                              <div key={ex.id || idx} style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "12.5px", color: "#78350f" }}>
+                                <span style={{ fontWeight: 700 }}>{ex.name}</span>
+                                <span style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                                  {ex.targetSets} × {ex.targetReps}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                        {mainLifts.map((ex, idx) => (
+                          <div
+                            key={ex.id || idx}
+                            style={{
+                              padding: "8px 10px",
+                              borderRadius: "8px",
+                              background: "#f8fafc",
+                              border: "1px solid #f1f5f9",
+                            }}
+                          >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                              <span style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>
+                                {idx + 1}. {ex.name}
+                              </span>
+                              <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", fontWeight: 700, color: "#0369a1" }}>
+                                <span>{ex.targetSets} × {ex.targetReps}</span>
+                                {ex.suggestedWeight && ex.suggestedWeight > 0 ? (
+                                  <span style={{ background: "#e0f2fe", padding: "1px 6px", borderRadius: "4px" }}>
+                                    {ex.suggestedWeight} lbs
+                                  </span>
+                                ) : null}
+                                {ex.restSeconds ? (
+                                  <span style={{ color: "#64748b", fontWeight: 600 }}>Rest {ex.restSeconds}s</span>
+                                ) : null}
+                              </div>
+                            </div>
+                            {ex.coachingCue && (
+                              <p style={{ margin: "4px 0 0 0", fontSize: "12px", color: "#475569", lineHeight: 1.4 }}>
+                                {ex.coachingCue}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Program Notes (Progressive Overload, Training Rules, Recovery) */}
+              {previewingProgram.notes && (
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "12px",
+                    padding: "14px 16px",
+                  }}
+                >
+                  <div style={{ fontSize: "12px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "#0f172a", marginBottom: "8px" }}>
+                    📋 Progression, Training Rules &amp; Recovery Notes
+                  </div>
+                  <pre
+                    style={{
+                      margin: 0,
+                      whiteSpace: "pre-wrap",
+                      fontFamily: "inherit",
+                      fontSize: "12.5px",
+                      color: "#334155",
+                      lineHeight: 1.55,
+                    }}
+                  >
+                    {previewingProgram.notes}
+                  </pre>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div
+              style={{
+                padding: "12px 20px",
+                borderTop: "1px solid #e2e8f0",
+                background: "#f8fafc",
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "10px",
+              }}
+            >
+              {onStartPlannedWorkout && (() => {
+                const nextPlanned = (previewingProgram.workoutSessions || [])
+                  .filter((s) => s.status === "PLANNED")
+                  .sort((a, b) => {
+                    const tA = a.startedAt ? new Date(a.startedAt).getTime() : 0;
+                    const tB = b.startedAt ? new Date(b.startedAt).getTime() : 0;
+                    return tA - tB;
+                  })[0];
+                if (!nextPlanned) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetId = nextPlanned.id;
+                      setPreviewingProgram(null);
+                      onStartPlannedWorkout(targetId);
+                    }}
+                    style={{
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "8px 16px",
+                      borderRadius: "8px",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <Play size={14} />
+                    <span>Start Next Workout (W{nextPlanned.programWeek || 1} · Day {nextPlanned.programDay || 1})</span>
+                  </button>
+                );
+              })()}
+              <button
+                type="button"
+                onClick={() => setPreviewingProgram(null)}
+                style={{
+                  background: "#e2e8f0",
+                  color: "#334155",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: "8px",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  cursor: "pointer",
+                }}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
