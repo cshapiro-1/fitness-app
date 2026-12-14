@@ -7,8 +7,9 @@ export const COLLIN_CLIENT_ID_HINT = "cmu72hiyb000004ignycanesd";
 export const JOSE_EMAIL_HINT = "chisailor87@gmail.com";
 export const JOSE_TRAINER_ID_HINT = "cmrtjiy4u000004l4cxexlvdz";
 
-export const COLLIN_PROGRAM_START_DATE = "2026-11-30"; // Monday of current training week
-export const COLLIN_PROGRAM_END_DATE = "2026-12-27"; // End of Week 4
+export const COLLIN_PROGRAM_START_DATE = "2026-12-14"; // Monday of current training week
+export const COLLIN_PROGRAM_END_DATE = "2027-01-10"; // End of Week 4
+export const COLLIN_LEGACY_START_DATE = "2026-11-30";
 export const COLLIN_PROGRAM_DURATION_WEEKS = 4;
 
 export interface CollinExerciseSpec {
@@ -765,8 +766,115 @@ export async function ensureCollinTrainingProgram(
       existingProgram.workoutTemplates.length > 0 &&
       !existingExerciseNames.includes(COLLIN_WARMUP_VERSION_MARKER);
 
-    if (existingProgram && !options?.forceResetPlanned && !needsWarmupUpgrade) {
+    // Detect if existing live program is still on the legacy Nov 30 schedule and needs a clean restart from Mon Dec 14
+    const needsScheduleShift =
+      !!existingProgram && existingProgram.startDate === COLLIN_LEGACY_START_DATE;
+
+    if (existingProgram && !options?.forceResetPlanned && !needsWarmupUpgrade && !needsScheduleShift) {
       return { created: false, programId: existingProgram.id };
+    }
+
+    // 2a. Clean restart from Mon Dec 14 (preserves all COMPLETED/IN_PROGRESS logs, replaces uncompleted PLANNED sessions)
+    if (
+      existingProgram &&
+      needsScheduleShift &&
+      !options?.forceResetPlanned &&
+      typeof prisma.workoutSession?.deleteMany === "function" &&
+      typeof prisma.programWorkoutTemplate?.deleteMany === "function" &&
+      typeof prisma.trainingProgram?.update === "function"
+    ) {
+      const programId = existingProgram.id;
+      const joseTrainer = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { id: JOSE_TRAINER_ID_HINT },
+            { email: { equals: JOSE_EMAIL_HINT, mode: "insensitive" } },
+            { name: { contains: "Jose Dildine", mode: "insensitive" } },
+          ],
+        },
+        select: { id: true, name: true },
+      });
+      const trainerId = joseTrainer?.id || collinClient.userId;
+      const trainerName = joseTrainer?.name || "Jose Dildine";
+
+      await prisma.workoutSession.deleteMany({
+        where: { programId, status: "PLANNED" },
+      });
+      await prisma.programWorkoutTemplate.deleteMany({
+        where: { programId },
+      });
+      await prisma.trainingProgram.update({
+        where: { id: programId },
+        data: {
+          startDate: COLLIN_PROGRAM_START_DATE,
+          endDate: COLLIN_PROGRAM_END_DATE,
+          status: "IN_PROGRESS",
+          description: COLLIN_PROGRAM_DESCRIPTION,
+          notes: COLLIN_PROGRAM_NOTES,
+          workoutTemplates: {
+            create: COLLIN_WORKOUT_DAYS.map((day, idx) => ({
+              name: day.name,
+              order: idx,
+              cadence: day.cadence,
+              dayOfWeek: day.dayOfWeek,
+              restDaysAfter: day.restDaysAfter,
+              exercises: {
+                create: day.exercises.map((ex, exIdx) => ({
+                  name: ex.name,
+                  order: exIdx,
+                  category: ex.category,
+                  targetSets: ex.targetSets,
+                  targetReps: ex.targetReps,
+                  suggestedWeight: ex.week1Weight,
+                  rpe: ex.rpe ?? null,
+                  supersetGroup: null,
+                  restSeconds: ex.restSeconds,
+                  coachingCue: ex.coachingCue,
+                  progressionNotes: ex.progressionNotes,
+                })),
+              },
+            })),
+          },
+        },
+      });
+
+      const freshSessions = buildCollinScheduledSessions(COLLIN_PROGRAM_START_DATE);
+      for (const sessionSpec of freshSessions) {
+        await prisma.workoutSession.create({
+          data: {
+            clientId: collinClient.id,
+            programId,
+            programWeek: sessionSpec.weekNumber,
+            programDay: sessionSpec.dayNumber,
+            status: "PLANNED",
+            sessionType: "WORKOUT",
+            notes: sessionSpec.notes,
+            loggedByRole: "TRAINER",
+            loggedById: trainerId,
+            loggedByName: trainerName,
+            startedAt: new Date(sessionSpec.scheduledDate + "T09:00:00Z"),
+            exercises: {
+              create: sessionSpec.exercises.map((ex) => ({
+                name: ex.name,
+                order: ex.order,
+                category: ex.category,
+                supersetGroup: null,
+                restSeconds: ex.restSeconds,
+                sets: {
+                  create: ex.sets,
+                },
+              })),
+            },
+          },
+        });
+      }
+
+      return {
+        created: false,
+        updated: true,
+        programId,
+        scheduledCount: freshSessions.length,
+      };
     }
 
     // 2b. Non-destructive in-place upgrade of templates + uncompleted PLANNED sessions

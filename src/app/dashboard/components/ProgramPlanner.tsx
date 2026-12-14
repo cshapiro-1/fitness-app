@@ -101,6 +101,7 @@ interface ProgramPlannerProps {
   clientsList?: Array<{ id: string; name: string; image?: string }>;
   isTrainer?: boolean;
   onStartPlannedWorkout?: (workoutId: string) => void;
+  onProgramUpdated?: () => void;
 }
 
 const REST_TIME_PRESETS = [
@@ -119,6 +120,7 @@ export function ProgramPlanner({
   clientsList = [],
   isTrainer = true,
   onStartPlannedWorkout,
+  onProgramUpdated,
 }: ProgramPlannerProps) {
   const [programs, setPrograms] = useState<TrainingProgramData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -154,11 +156,47 @@ export function ProgramPlanner({
   const [librarySearchQuery, setLibrarySearchQuery] = useState<string>("");
   const [libraryRecentlyAdded, setLibraryRecentlyAdded] = useState<Record<string, boolean>>({});
 
-  // Schedule Preview & Unassign Modal
+  // Schedule Preview, Reschedule & Unassign Modal
   const [previewingProgram, setPreviewingProgram] = useState<TrainingProgramData | null>(null);
+  const [reschedulingProgram, setReschedulingProgram] = useState<TrainingProgramData | null>(null);
+  const [rescheduleStartDate, setRescheduleStartDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
+  const [isRescheduling, setIsRescheduling] = useState(false);
+  const [rescheduleFeedback, setRescheduleFeedback] = useState<string | null>(null);
   const [unassigningProgram, setUnassigningProgram] = useState<TrainingProgramData | null>(null);
   const [selectedClientFilter, setSelectedClientFilter] = useState<string>("ALL");
   const [expandedBreakdownId, setExpandedBreakdownId] = useState<string | null>(null);
+
+  const handleRescheduleProgram = async (mode: "shift_remaining" | "restart") => {
+    if (!reschedulingProgram) return;
+    setIsRescheduling(true);
+    setRescheduleFeedback(null);
+    try {
+      const res = await fetch(`/api/programs/${reschedulingProgram.id}/reschedule`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          startDate: rescheduleStartDate,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setRescheduleFeedback(data.message || "Schedule updated!");
+        await fetchPrograms();
+        if (onProgramUpdated) onProgramUpdated();
+        setTimeout(() => {
+          setReschedulingProgram(null);
+          setRescheduleFeedback(null);
+        }, 1600);
+      } else {
+        alert(data.error || "Failed to reschedule program.");
+      }
+    } catch {
+      alert("Error rescheduling program.");
+    } finally {
+      setIsRescheduling(false);
+    }
+  };
 
   const fetchPrograms = useCallback(async () => {
     setLoading(true);
@@ -1076,6 +1114,36 @@ export function ProgramPlanner({
                     <Layers size={14} />
                     <span>View Full Plan</span>
                   </button>
+
+                  {program.clientId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReschedulingProgram(program);
+                        setRescheduleStartDate(new Date().toISOString().split("T")[0]);
+                        setRescheduleFeedback(null);
+                      }}
+                      data-testid={`reschedule-program-btn-${program.id}`}
+                      style={{
+                        padding: "7px 11px",
+                        borderRadius: "8px",
+                        fontWeight: 700,
+                        fontSize: "12.5px",
+                        background: "#f8fafc",
+                        border: "1px solid #cbd5e1",
+                        color: "#334155",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "5px",
+                      }}
+                      title="Shift remaining workout dates to today or restart Week 1 cleanly"
+                    >
+                      <RotateCcw size={13} />
+                      <span>Shift Dates / Restart</span>
+                    </button>
+                  )}
 
                   {isTrainer && !isActive && (
                     <button
@@ -2647,6 +2715,135 @@ export function ProgramPlanner({
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shift Dates / Restart Program Modal */}
+      {reschedulingProgram && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(15, 23, 42, 0.7)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+          onClick={() => !isRescheduling && setReschedulingProgram(null)}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              width: "100%",
+              maxWidth: "480px",
+              padding: "20px",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "#0f172a", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <Calendar size={18} color="#0284c7" />
+                  <span>Reschedule Program</span>
+                </h3>
+                <p style={{ margin: "3px 0 0 0", fontSize: "12.5px", color: "#64748b" }}>
+                  {reschedulingProgram.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !isRescheduling && setReschedulingProgram(null)}
+                style={{ background: "transparent", border: "none", color: "#64748b", cursor: "pointer" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {rescheduleFeedback ? (
+              <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#15803d", padding: "14px", borderRadius: "10px", fontSize: "13px", fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
+                <CheckCircle2 size={18} />
+                <span>{rescheduleFeedback}</span>
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <div>
+                  <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, color: "#334155", marginBottom: "6px" }}>
+                    New Start Date
+                  </label>
+                  <input
+                    type="date"
+                    value={rescheduleStartDate}
+                    onChange={(e) => setRescheduleStartDate(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "14px",
+                      fontWeight: 600,
+                    }}
+                  />
+                </div>
+
+                <div style={{ fontSize: "12px", color: "#475569", background: "#f8fafc", padding: "10px 12px", borderRadius: "8px", border: "1px solid #e2e8f0", lineHeight: 1.45 }}>
+                  Your completed workout history and PRs are <b>never deleted</b>. Only upcoming uncompleted planned sessions are updated.
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <button
+                    type="button"
+                    disabled={isRescheduling}
+                    onClick={() => handleRescheduleProgram("shift_remaining")}
+                    style={{
+                      width: "100%",
+                      padding: "10px 14px",
+                      borderRadius: "10px",
+                      border: "none",
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      fontWeight: 700,
+                      fontSize: "13.5px",
+                      cursor: isRescheduling ? "wait" : "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    <div>📅 Shift Remaining Workouts Forward</div>
+                    <div style={{ fontSize: "11.5px", fontWeight: 500, opacity: 0.9, marginTop: "2px" }}>
+                      Keeps your current week/progress and clears overdue dates starting {rescheduleStartDate}.
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isRescheduling}
+                    onClick={() => handleRescheduleProgram("restart")}
+                    style={{
+                      width: "100%",
+                      padding: "10px 14px",
+                      borderRadius: "10px",
+                      border: "1px solid #bae6fd",
+                      background: "#f0f9ff",
+                      color: "#0369a1",
+                      fontWeight: 700,
+                      fontSize: "13.5px",
+                      cursor: isRescheduling ? "wait" : "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    <div>🔄 Start Fresh from Week 1 ({reschedulingProgram.durationWeeks} Weeks)</div>
+                    <div style={{ fontSize: "11.5px", fontWeight: 500, color: "#0369a1", marginTop: "2px" }}>
+                      Rebuilds Weeks 1–{reschedulingProgram.durationWeeks} cleanly starting {rescheduleStartDate} (keeps completed logs safe).
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

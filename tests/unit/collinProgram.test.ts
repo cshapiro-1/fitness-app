@@ -195,7 +195,7 @@ describe("Collin – 3-Day Full Body Training Program (Upgraded Warm-Ups)", () =
         findFirst: vi.fn().mockResolvedValue({
           id: "prog-collin-legacy",
           status: "IN_PROGRESS",
-          startDate: "2026-11-30",
+          startDate: "2026-12-14",
           workoutTemplates: [{ exercises: [{ name: "90/90 Hip Switches" }, { name: "Bird Dogs" }] }],
         }),
         create: vi.fn(),

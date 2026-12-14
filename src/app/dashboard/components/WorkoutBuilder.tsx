@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Plus, Trash2, Dumbbell, History, Award, Timer, Copy, Sparkles, BookmarkPlus, CheckCircle2, Flame, Edit3, Check, Info, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Trash2, Dumbbell, History, Award, Timer, Copy, Sparkles, BookmarkPlus, CheckCircle2, Flame, Edit3, Check, Info, ChevronDown, ChevronUp, ArrowLeftRight, ArrowUp, ArrowDown, SkipForward, Search, X } from "lucide-react";
 import { DraftWorkout, DraftSet, DraftExercise, WorkoutSession } from "../types";
 import { RestTimer } from "./RestTimer";
 import { ExerciseLibraryModal } from "./ExerciseLibraryModal";
 import { AnatomyGuideModal } from "./AnatomyGuideModal";
 import { EXERCISE_LIBRARY, isDefaultBodyweight, searchExercises } from "../utils/exerciseLibrary";
+import { getExerciseSubstitutes } from "@/lib/exerciseSubstitutes";
 import { ExercisePickerDropdown } from "./ExercisePickerDropdown";
 import { generateWorkoutSummary } from "../utils/aiWorkoutSummary";
 import { RemoveAssignedWorkoutsModal } from "./RemoveAssignedWorkoutsModal";
@@ -110,6 +111,10 @@ export function WorkoutBuilder({
   const [showRemoveAllModal, setShowRemoveAllModal] = useState(false);
   const [activeRestSeconds, setActiveRestSeconds] = useState<number | null>(null);
   const [collapsedExercises, setCollapsedExercises] = useState<Record<number, boolean>>({});
+  const [showFuturePlanned, setShowFuturePlanned] = useState(false);
+  const [swapExerciseIndex, setSwapExerciseIndex] = useState<number | null>(null);
+  const [swapSearchQuery, setSwapSearchQuery] = useState("");
+  const [reorderToast, setReorderToast] = useState<string | null>(null);
 
   // Ensure planned workouts are always displayed chronologically: next assigned workout first
   const sortedPlannedWorkouts = useMemo(() => {
@@ -254,6 +259,101 @@ export function WorkoutBuilder({
       return next;
     });
   };
+
+  const showQuickToast = (msg: string) => {
+    setReorderToast(msg);
+    setTimeout(() => {
+      setReorderToast((curr) => (curr === msg ? null : curr));
+    }, 2800);
+  };
+
+  const moveExercise = (fromIndex: number, toIndex: number) => {
+    if (!activeWorkout) return;
+    if (toIndex < 0 || toIndex >= activeWorkout.exercises.length || fromIndex === toIndex) return;
+
+    const total = activeWorkout.exercises.length;
+    const movedName = activeWorkout.exercises[fromIndex]?.name || "Exercise";
+
+    setActiveWorkout((current) => {
+      if (!current) return current;
+      const list = [...current.exercises];
+      const [moved] = list.splice(fromIndex, 1);
+      list.splice(toIndex, 0, moved);
+      return { ...current, exercises: list };
+    });
+
+    // Keep collapsedExercises aligned with the new exercise indices
+    setCollapsedExercises((prev) => {
+      const indices = Array.from({ length: total }, (_, i) => i);
+      const [movedOldIdx] = indices.splice(fromIndex, 1);
+      indices.splice(toIndex, 0, movedOldIdx);
+      const next: Record<number, boolean> = {};
+      indices.forEach((oldIdx, newIdx) => {
+        if (prev[oldIdx]) next[newIdx] = true;
+      });
+      return next;
+    });
+
+    if (toIndex === total - 1 && fromIndex < total - 1) {
+      showQuickToast(`Moved "${movedName}" to the end — come back when the station opens up!`);
+    }
+  };
+
+  const handleSwapExercise = (exerciseIndex: number, newName: string, explicitBW?: boolean) => {
+    if (!activeWorkout || !newName.trim()) return;
+    const oldName = activeWorkout.exercises[exerciseIndex]?.name || "";
+    const isBW = explicitBW !== undefined ? explicitBW : isDefaultBodyweight(newName);
+
+    setActiveWorkout((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        exercises: current.exercises.map((ex, idx) => {
+          if (idx !== exerciseIndex) return ex;
+          const preservedCategory =
+            ex.category === "WARMUP"
+              ? "WARMUP"
+              : isBW
+                ? "BODYWEIGHT"
+                : "STRENGTH";
+          return {
+            ...ex,
+            name: newName.trim(),
+            isBodyweight: isBW,
+            category: preservedCategory,
+            sets: ex.sets.map((s, sIdx) => ({
+              ...s,
+              weight: isBW ? "0" : s.weight,
+              notes:
+                sIdx === 0 && oldName && oldName !== newName.trim()
+                  ? `Swapped from ${oldName}${s.notes ? ` • ${s.notes}` : ""}`.slice(0, 220)
+                  : s.notes,
+            })),
+          };
+        }),
+      };
+    });
+
+    setSwapExerciseIndex(null);
+    setSwapSearchQuery("");
+    showQuickToast(`Swapped "${oldName}" -> "${newName.trim()}"`);
+  };
+
+  const swapTargetExercise =
+    swapExerciseIndex !== null && activeWorkout?.exercises[swapExerciseIndex]
+      ? activeWorkout.exercises[swapExerciseIndex]
+      : null;
+
+  const swapSubstitutes = useMemo(() => {
+    if (!swapTargetExercise) return [];
+    return getExerciseSubstitutes(swapTargetExercise.name);
+  }, [swapTargetExercise]);
+
+  const swapSearchResults = useMemo(() => {
+    const q = swapSearchQuery.trim();
+    if (!q) return [];
+    return searchExercises(q).slice(0, 8);
+  }, [swapSearchQuery]);
 
   const updateExerciseName = (exerciseIndex: number, value: string) => {
     const isBW = isDefaultBodyweight(value);
@@ -581,55 +681,172 @@ export function WorkoutBuilder({
                 </button>
               </div>
 
-              {sortedPlannedWorkouts.map((plannedWorkout) => (
-                <div key={plannedWorkout.id} className="planned-row">
-                  <div>
-                    <div className="planned-row-title" style={{ fontWeight: 800, color: "#0f172a", marginBottom: "2px" }}>
-                      {plannedWorkout.notes || `${plannedWorkout.status === "IN_PROGRESS" ? "In Progress" : "Planned"} Session (${plannedWorkout.exercises.length} exercises)`}
-                    </div>
-                    <div className="planned-row-meta" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginTop: "3px" }}>
-                      {plannedWorkout.startedAt ? (
-                        <span style={{ fontSize: "12px", color: "#1d4ed8", fontWeight: 700, background: "#eff6ff", padding: "2px 8px", borderRadius: "6px", border: "1px solid #bfdbfe" }}>
-                          📅 Assigned for {new Date(plannedWorkout.startedAt).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
-                        </span>
-                      ) : (
-                        <span style={{ fontSize: "11px", color: "#64748b" }}>
-                          📅 Assigned on {new Date(plannedWorkout.createdAt).toLocaleDateString()}
-                        </span>
-                      )}
-                      <span style={{ fontSize: "11px", color: "#64748b" }}>
-                        • {plannedWorkout.exercises.length} exercises
-                      </span>
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => (onEditPlannedWorkout ? onEditPlannedWorkout(plannedWorkout) : onBeginPlannedWorkout(plannedWorkout))}
-                      style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "8px 12px", fontSize: "12px" }}
-                      title="Edit planned exercises, sets, weights and notes"
+              {(() => {
+                const immediateWorkouts =
+                  sortedPlannedWorkouts.length > 3
+                    ? sortedPlannedWorkouts.slice(0, 3)
+                    : sortedPlannedWorkouts;
+                const futureWorkouts =
+                  sortedPlannedWorkouts.length > 3 ? sortedPlannedWorkouts.slice(3) : [];
+
+                const renderPlannedCard = (plannedWorkout: WorkoutSession, isUpNext: boolean) => {
+                  const workingNames = (plannedWorkout.exercises || [])
+                    .filter((e: any) => e.category !== "WARMUP")
+                    .map((e) => e.name);
+                  const previewNames = (workingNames.length > 0
+                    ? workingNames
+                    : (plannedWorkout.exercises || []).map((e) => e.name)
+                  ).slice(0, 4);
+
+                  return (
+                    <div
+                      key={plannedWorkout.id}
+                      className="planned-row"
+                      data-testid={isUpNext ? "up-next-planned-workout" : undefined}
+                      style={
+                        isUpNext
+                          ? {
+                              border: "1.5px solid #0284c7",
+                              background: "linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%)",
+                              boxShadow: "0 4px 14px rgba(2, 132, 199, 0.12)",
+                            }
+                          : undefined
+                      }
                     >
-                      <Edit3 size={13} />
-                      <span>Edit Plan</span>
-                    </button>
-                    <button className="btn-primary" onClick={() => onBeginPlannedWorkout(plannedWorkout)}>
-                      {plannedWorkout.status === "IN_PROGRESS" ? "Resume Workout" : "Begin Workout"}
-                    </button>
-                    {onDeleteWorkout && (
-                      <button
-                        type="button"
-                        className="btn-ghost-danger"
-                        onClick={() => onDeleteWorkout(plannedWorkout.id)}
-                        title="Delete planned workout"
-                        style={{ padding: "8px 10px", borderRadius: "8px" }}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", marginBottom: "4px" }}>
+                          {isUpNext && (
+                            <span
+                              style={{
+                                fontSize: "10px",
+                                fontWeight: 800,
+                                letterSpacing: "0.04em",
+                                textTransform: "uppercase",
+                                background: "#0284c7",
+                                color: "#ffffff",
+                                padding: "2px 8px",
+                                borderRadius: "999px",
+                              }}
+                            >
+                              ⭐ Up Next
+                            </span>
+                          )}
+                          {plannedWorkout.programWeek ? (
+                            <span
+                              style={{
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                background: plannedWorkout.programWeek === 4 ? "#fef3c7" : "#e0f2fe",
+                                color: plannedWorkout.programWeek === 4 ? "#92400e" : "#0369a1",
+                                padding: "2px 7px",
+                                borderRadius: "6px",
+                              }}
+                            >
+                              Week {plannedWorkout.programWeek}
+                              {plannedWorkout.programDay ? ` · Day ${plannedWorkout.programDay}` : ""}
+                              {plannedWorkout.programWeek === 4 ? " (Deload)" : ""}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="planned-row-title" style={{ fontWeight: 800, color: "#0f172a", marginBottom: "2px" }}>
+                          {plannedWorkout.notes || `${plannedWorkout.status === "IN_PROGRESS" ? "In Progress" : "Planned"} Session (${plannedWorkout.exercises.length} exercises)`}
+                        </div>
+                        <div className="planned-row-meta" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginTop: "3px" }}>
+                          {plannedWorkout.startedAt ? (
+                            <span style={{ fontSize: "12px", color: "#1d4ed8", fontWeight: 700, background: "#eff6ff", padding: "2px 8px", borderRadius: "6px", border: "1px solid #bfdbfe" }}>
+                              📅 Assigned for {new Date(plannedWorkout.startedAt).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: "11px", color: "#64748b" }}>
+                              📅 Assigned on {new Date(plannedWorkout.createdAt).toLocaleDateString()}
+                            </span>
+                          )}
+                          <span style={{ fontSize: "11px", color: "#64748b" }}>
+                            • {plannedWorkout.exercises.length} exercises
+                          </span>
+                        </div>
+                        {isUpNext && previewNames.length > 0 && (
+                          <div style={{ fontSize: "11.5px", color: "#475569", marginTop: "6px", lineHeight: 1.4 }}>
+                            <b>Main lifts:</b> {previewNames.join(" • ")}
+                            {workingNames.length > previewNames.length ? ` +${workingNames.length - previewNames.length} more` : ""}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => (onEditPlannedWorkout ? onEditPlannedWorkout(plannedWorkout) : onBeginPlannedWorkout(plannedWorkout))}
+                          style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "8px 12px", fontSize: "12px" }}
+                          title="Edit planned exercises, sets, weights and notes"
+                        >
+                          <Edit3 size={13} />
+                          <span>Edit Plan</span>
+                        </button>
+                        <button className="btn-primary" onClick={() => onBeginPlannedWorkout(plannedWorkout)}>
+                          {plannedWorkout.status === "IN_PROGRESS"
+                            ? "Resume Workout"
+                            : isUpNext
+                              ? "Begin Next Workout"
+                              : "Begin Workout"}
+                        </button>
+                        {onDeleteWorkout && (
+                          <button
+                            type="button"
+                            className="btn-ghost-danger"
+                            onClick={() => onDeleteWorkout(plannedWorkout.id)}
+                            title="Delete planned workout"
+                            style={{ padding: "8px 10px", borderRadius: "8px" }}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                };
+
+                return (
+                  <>
+                    {immediateWorkouts.map((pw, idx) => renderPlannedCard(pw, idx === 0))}
+                    {futureWorkouts.length > 0 && (
+                      <div style={{ marginTop: "10px" }}>
+                        <button
+                          type="button"
+                          onClick={() => setShowFuturePlanned((v) => !v)}
+                          data-testid="toggle-future-planned-btn"
+                          style={{
+                            width: "100%",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            padding: "10px 14px",
+                            borderRadius: "10px",
+                            border: "1px dashed #cbd5e1",
+                            background: "#f8fafc",
+                            color: "#475569",
+                            fontSize: "12.5px",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <span>
+                            {showFuturePlanned
+                              ? `Hide Future Weeks (${futureWorkouts.length} sessions)`
+                              : `Show Future Weeks (${futureWorkouts.length} upcoming sessions)`}
+                          </span>
+                          {showFuturePlanned ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                        </button>
+                        {showFuturePlanned && (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px" }}>
+                            {futureWorkouts.map((pw) => renderPlannedCard(pw, false))}
+                          </div>
+                        )}
+                      </div>
                     )}
-                  </div>
-                </div>
-              ))}
+                  </>
+                );
+              })()}
             </div>
           )}
         </div>
@@ -668,6 +885,36 @@ export function WorkoutBuilder({
                   Dismiss
                 </button>
               )}
+            </div>
+          )}
+
+          {reorderToast && (
+            <div
+              role="status"
+              style={{
+                background: "#eff6ff",
+                border: "1px solid #93c5fd",
+                color: "#1e40af",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                fontSize: "12.5px",
+                fontWeight: 600,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "8px",
+                marginBottom: "10px",
+              }}
+            >
+              <span>⚡ {reorderToast}</span>
+              <button
+                type="button"
+                onClick={() => setReorderToast(null)}
+                style={{ background: "none", border: "none", color: "#1e40af", cursor: "pointer", padding: "2px" }}
+                aria-label="Dismiss notice"
+              >
+                <X size={14} />
+              </button>
             </div>
           )}
 
@@ -907,6 +1154,113 @@ export function WorkoutBuilder({
                     />
 
                     <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                      {/* Reorder & Skip-for-Now (Crowded Gym) Controls */}
+                      {activeWorkout.exercises.length > 1 && (
+                        <div
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: "8px",
+                            overflow: "hidden",
+                            background: "#ffffff",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => moveExercise(exerciseIndex, exerciseIndex - 1)}
+                            disabled={exerciseIndex === 0}
+                            data-testid={`exercise-move-up-${exerciseIndex}`}
+                            style={{
+                              padding: "6px 7px",
+                              border: "none",
+                              background: "transparent",
+                              color: exerciseIndex === 0 ? "#cbd5e1" : "#334155",
+                              cursor: exerciseIndex === 0 ? "not-allowed" : "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                            }}
+                            title="Move exercise up"
+                            aria-label="Move exercise up"
+                          >
+                            <ArrowUp size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveExercise(exerciseIndex, exerciseIndex + 1)}
+                            disabled={exerciseIndex === activeWorkout.exercises.length - 1}
+                            data-testid={`exercise-move-down-${exerciseIndex}`}
+                            style={{
+                              padding: "6px 7px",
+                              border: "none",
+                              borderLeft: "1px solid #e2e8f0",
+                              background: "transparent",
+                              color: exerciseIndex === activeWorkout.exercises.length - 1 ? "#cbd5e1" : "#334155",
+                              cursor: exerciseIndex === activeWorkout.exercises.length - 1 ? "not-allowed" : "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                            }}
+                            title="Move exercise down"
+                            aria-label="Move exercise down"
+                          >
+                            <ArrowDown size={13} />
+                          </button>
+                          {exerciseIndex < activeWorkout.exercises.length - 1 && (
+                            <button
+                              type="button"
+                              onClick={() => moveExercise(exerciseIndex, activeWorkout.exercises.length - 1)}
+                              data-testid={`exercise-defer-end-${exerciseIndex}`}
+                              style={{
+                                padding: "6px 8px",
+                                border: "none",
+                                borderLeft: "1px solid #e2e8f0",
+                                background: "#fffbeb",
+                                color: "#b45309",
+                                fontSize: "11.5px",
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "3px",
+                                whiteSpace: "nowrap",
+                              }}
+                              title="Equipment taken? Push this exercise to the end of today's workout"
+                            >
+                              <SkipForward size={12} />
+                              <span>Later</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {/* 1-Tap Swap Exercise Button (Crowded Gym Substitutes) */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSwapExerciseIndex(exerciseIndex);
+                          setSwapSearchQuery("");
+                        }}
+                        data-testid={`exercise-swap-btn-${exerciseIndex}`}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          background: "#eef2ff",
+                          border: "1px solid #c7d2fe",
+                          color: "#4338ca",
+                          padding: "6px 10px",
+                          borderRadius: "8px",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                        }}
+                        title="Station taken? Swap for a smart no-bench or alternate-equipment substitute"
+                      >
+                        <ArrowLeftRight size={13} />
+                        <span>Swap</span>
+                      </button>
+
                       {/* Collapse / Expand Toggle Button */}
                       <button
                         type="button"
@@ -1324,6 +1678,197 @@ export function WorkoutBuilder({
             </div>
           )}
         </>
+      )}
+
+      {/* 1-Tap Swap Exercise Modal (Crowded Gym Substitutes) */}
+      {swapExerciseIndex !== null && swapTargetExercise && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(15, 23, 42, 0.7)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+          onClick={() => setSwapExerciseIndex(null)}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              width: "100%",
+              maxWidth: "560px",
+              maxHeight: "88vh",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                padding: "14px 18px",
+                borderBottom: "1px solid #e2e8f0",
+                background: "#f8fafc",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <ArrowLeftRight size={17} color="#4338ca" />
+                  <span>Swap Exercise (Station Taken?)</span>
+                </h3>
+                <p style={{ margin: "3px 0 0 0", fontSize: "12px", color: "#64748b" }}>
+                  Replacing <b>{swapTargetExercise.name}</b> • Keeps your {swapTargetExercise.sets.length} sets &amp; reps intact.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSwapExerciseIndex(null)}
+                style={{ background: "transparent", border: "none", color: "#64748b", cursor: "pointer", padding: "4px" }}
+                aria-label="Close swap modal"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ padding: "16px 18px", overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: "14px" }}>
+              {/* Smart Crowded-Gym Substitutes */}
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "#4338ca", marginBottom: "8px" }}>
+                  ⚡ Smart Substitutes (Same Muscle Group)
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  {swapSubstitutes.map((sub) => (
+                    <button
+                      key={sub.name}
+                      type="button"
+                      onClick={() => handleSwapExercise(swapExerciseIndex, sub.name, sub.isBodyweight)}
+                      style={{
+                        textAlign: "left",
+                        padding: "10px 12px",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                        background: "#ffffff",
+                        cursor: "pointer",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "4px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                        <span style={{ fontSize: "13.5px", fontWeight: 800, color: "#0f172a" }}>{sub.name}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                          <span
+                            style={{
+                              fontSize: "10.5px",
+                              fontWeight: 700,
+                              padding: "2px 7px",
+                              borderRadius: "999px",
+                              background: "#eef2ff",
+                              color: "#4338ca",
+                            }}
+                          >
+                            {sub.tag}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "10.5px",
+                              fontWeight: 600,
+                              padding: "2px 7px",
+                              borderRadius: "999px",
+                              background: "#f1f5f9",
+                              color: "#475569",
+                            }}
+                          >
+                            {sub.equipment}
+                          </span>
+                        </div>
+                      </div>
+                      <span style={{ fontSize: "12px", color: "#475569", lineHeight: 1.35 }}>{sub.reason}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Custom Search Across Full Library */}
+              <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "12px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: "6px" }}>
+                  Or swap to any other exercise:
+                </label>
+                <div style={{ position: "relative" }}>
+                  <Search size={14} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }} />
+                  <input
+                    type="text"
+                    value={swapSearchQuery}
+                    onChange={(e) => setSwapSearchQuery(e.target.value)}
+                    placeholder="Type any exercise (e.g. Goblet Squat, Floor Press, Machine Row)..."
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px 8px 32px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                    }}
+                  />
+                </div>
+                {swapSearchQuery.trim() && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "8px" }}>
+                    {swapSearchResults.map((ex) => (
+                      <button
+                        key={ex.name}
+                        type="button"
+                        onClick={() => handleSwapExercise(swapExerciseIndex, ex.name)}
+                        style={{
+                          textAlign: "left",
+                          padding: "8px 10px",
+                          borderRadius: "8px",
+                          border: "1px solid #e2e8f0",
+                          background: "#f8fafc",
+                          cursor: "pointer",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "8px",
+                        }}
+                      >
+                        <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>{ex.name}</span>
+                        <span style={{ fontSize: "11px", color: "#64748b" }}>
+                          {ex.muscleGroup} · {ex.equipment}
+                        </span>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => handleSwapExercise(swapExerciseIndex, swapSearchQuery.trim())}
+                      style={{
+                        textAlign: "left",
+                        padding: "8px 10px",
+                        borderRadius: "8px",
+                        border: "1px dashed #93c5fd",
+                        background: "#eff6ff",
+                        color: "#1d4ed8",
+                        fontSize: "12.5px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      + Use custom name &quot;{swapSearchQuery.trim()}&quot;
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Exercise Library Modal */}

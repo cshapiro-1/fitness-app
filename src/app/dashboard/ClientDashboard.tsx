@@ -1096,6 +1096,7 @@ export function ClientDashboard({
         {tab === "programs" && (
           <ProgramPlanner
             isTrainer={false}
+            onProgramUpdated={() => fetchWorkouts()}
             onStartPlannedWorkout={(wId) => {
               const found = planned.find((pw: any) => pw.id === wId);
               if (found) {
