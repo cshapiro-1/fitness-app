@@ -1,6 +1,7 @@
 import { calculateWorkoutDate } from "@/lib/periodizationEngine";
 
 export const COLLIN_PROGRAM_NAME = "Collin – 3-Day Full Body Training Program";
+export const COLLIN_WARMUP_VERSION_MARKER = "ATG Split Squats (BW)";
 export const COLLIN_EMAIL = "collin.shapiro1@gmail.com";
 export const COLLIN_CLIENT_ID_HINT = "cmu72hiyb000004ignycanesd";
 export const JOSE_EMAIL_HINT = "chisailor87@gmail.com";
@@ -32,6 +33,7 @@ export interface CollinWorkoutDaySpec {
   cadence: "MON" | "WED" | "FRI";
   dayOfWeek: number; // 1=Mon, 3=Wed, 5=Fri
   restDaysAfter: number;
+  warmupTargets: string;
   focus: string;
   exercises: CollinExerciseSpec[];
 }
@@ -69,11 +71,25 @@ export const COLLIN_WORKOUT_DAYS: CollinWorkoutDaySpec[] = [
     cadence: "MON",
     dayOfWeek: 1,
     restDaysAfter: 1,
+    warmupTargets: "Psoas (long & short range), Upper Glutes, QLs/Adductors, Spine Decompression",
     focus: "Controlled reps, strong bracing, neutral spine. Keep 2–3 reps in reserve on deadlifts.",
     exercises: [
-      // Warm-Up
+      // Upgraded Warm-Up
       {
-        name: "90/90 Hip Switches",
+        name: "ATG Split Squats (BW)",
+        category: "WARMUP",
+        targetSets: 2,
+        targetReps: "6-8/side",
+        week1Reps: 6,
+        week2Reps: 8,
+        week1Weight: 0,
+        week3Weight: 0,
+        restSeconds: 30,
+        coachingCue: "[Warm-Up] 2x6–8/side. Deep psoas/hip flexor length + knee/ankle prep.",
+        progressionNotes: "Warm-Up — Psoas (long range) & knee/ankle mobility.",
+      },
+      {
+        name: "Banded or KB Psoas March",
         category: "WARMUP",
         targetSets: 2,
         targetReps: "8/side",
@@ -82,47 +98,48 @@ export const COLLIN_WORKOUT_DAYS: CollinWorkoutDaySpec[] = [
         week1Weight: 0,
         week3Weight: 0,
         restSeconds: 30,
-        coachingCue: "[Warm-Up] 2x8/side. Controlled hip internal/external rotation keeping torso tall.",
-        progressionNotes: "Warm-Up — prioritize smooth hip mobility before loading.",
+        coachingCue: "[Warm-Up] 2x8/side. 2s hold at top with knee past 90°; torches short-range psoas + stance-leg upper glute.",
+        progressionNotes: "Warm-Up — Short-range psoas & stance-leg upper glute activation.",
       },
       {
-        name: "Bird Dogs",
+        name: "Hip Airplanes (rack-assisted)",
         category: "WARMUP",
         targetSets: 2,
-        targetReps: "8/side",
+        targetReps: "5/side",
+        week1Reps: 5,
+        week2Reps: 5,
+        week1Weight: 0,
+        week3Weight: 0,
+        restSeconds: 30,
+        coachingCue: "[Warm-Up] 2x5/side. Slow, controlled internal/external rotation — crushes glute medius/upper glutes.",
+        progressionNotes: "Warm-Up — Glute medius & hip capsule control.",
+      },
+      {
+        name: "Copenhagen Planks",
+        category: "WARMUP",
+        targetSets: 2,
+        targetReps: "20s/side",
+        week1Reps: 20,
+        week2Reps: 20,
+        week1Weight: 0,
+        week3Weight: 0,
+        durationSeconds: 20,
+        restSeconds: 30,
+        coachingCue: "[Warm-Up] 2x20s/side. Adductors + QL/lateral core bracing before Trap Bar DL.",
+        progressionNotes: "Warm-Up — Adductors & QL/lateral core bracing.",
+      },
+      {
+        name: "Active Scapular Pull-Ups (hang)",
+        category: "WARMUP",
+        targetSets: 2,
+        targetReps: "8-10",
         week1Reps: 8,
-        week2Reps: 8,
+        week2Reps: 10,
         week1Weight: 0,
         week3Weight: 0,
         restSeconds: 30,
-        coachingCue: "[Warm-Up] 2x8/side. Neutral spine, brace core, extend opposite arm and leg slowly.",
-        progressionNotes: "Warm-Up — activate deep spinal stabilizers.",
-      },
-      {
-        name: "Glute Bridges",
-        category: "WARMUP",
-        targetSets: 2,
-        targetReps: "12",
-        week1Reps: 12,
-        week2Reps: 12,
-        week1Weight: 0,
-        week3Weight: 0,
-        restSeconds: 30,
-        coachingCue: "[Warm-Up] 2x12. Drive through heels and squeeze glutes without lumbar hyperextension.",
-        progressionNotes: "Warm-Up — posterior chain activation.",
-      },
-      {
-        name: "Bodyweight Squats",
-        category: "WARMUP",
-        targetSets: 1,
-        targetReps: "15",
-        week1Reps: 15,
-        week2Reps: 15,
-        week1Weight: 0,
-        week3Weight: 0,
-        restSeconds: 30,
-        coachingCue: "[Warm-Up] 1x15. Controlled depth and balanced midfoot pressure.",
-        progressionNotes: "Warm-Up — grease hip and knee patterns.",
+        coachingCue: "[Warm-Up] 2x8–10. Spinal decompression + real lower-trap/scapular control before Bench.",
+        progressionNotes: "Warm-Up — Spine decompression & lower-trap control.",
       },
       // Main Working Lifts
       {
@@ -217,60 +234,76 @@ export const COLLIN_WORKOUT_DAYS: CollinWorkoutDaySpec[] = [
     cadence: "WED",
     dayOfWeek: 3,
     restDaysAfter: 1,
+    warmupTargets: "Thoracic Rotation, Lower Traps/Scaps, Erector Endurance, QLs, Psoas",
     focus: "Shoulder control, hip stability, upright posture, and controlled tempo.",
     exercises: [
-      // Warm-Up
+      // Upgraded Warm-Up
       {
-        name: "Thoracic Open Books",
-        category: "WARMUP",
-        targetSets: 1,
-        targetReps: "8/side",
-        week1Reps: 8,
-        week2Reps: 8,
-        week1Weight: 0,
-        week3Weight: 0,
-        restSeconds: 30,
-        coachingCue: "[Warm-Up] 1x8/side. Side-lying thoracic rotation keeping knees stacked and lower back quiet.",
-        progressionNotes: "Warm-Up — thoracic mobility before pressing and pulling.",
-      },
-      {
-        name: "Scapular Retractions",
+        name: "Light KB/DB Windmills (15–25 lb)",
         category: "WARMUP",
         targetSets: 2,
-        targetReps: "12",
-        week1Reps: 12,
-        week2Reps: 12,
-        week1Weight: 0,
-        week3Weight: 0,
+        targetReps: "5/side",
+        week1Reps: 5,
+        week2Reps: 5,
+        week1Weight: 15,
+        week3Weight: 20,
         restSeconds: 30,
-        coachingCue: "[Warm-Up] 2x12. Controlled shoulder blade retraction/protraction with depressed traps.",
-        progressionNotes: "Warm-Up — shoulder control & scapular priming.",
+        coachingCue: "[Warm-Up] 2x5/side @ 15–25 lb. Loaded thoracic rotation + shoulder stability + QL & upper glute load.",
+        progressionNotes: "Warm-Up — Replaces open books; thoracic rotation + QL/upper glute prep.",
       },
       {
-        name: "90/90 Hip Switches",
+        name: "Incline Bench Trap-3 Raises (5–10 lb)",
         category: "WARMUP",
-        targetSets: 1,
+        targetSets: 2,
         targetReps: "10",
         week1Reps: 10,
         week2Reps: 10,
-        week1Weight: 0,
-        week3Weight: 0,
+        week1Weight: 5,
+        week3Weight: 7.5,
         restSeconds: 30,
-        coachingCue: "[Warm-Up] 1x10 total switches. Smooth hip rotation maintaining tall posture.",
-        progressionNotes: "Warm-Up — hip mobility prep.",
+        coachingCue: "[Warm-Up] 2x10 @ 5–10 lb. Lights up lower traps & thoracic extensors for pressing/pulling.",
+        progressionNotes: "Warm-Up — Replaces scap retractions; lower traps & thoracic extensors.",
       },
       {
-        name: "Dead Bugs",
+        name: "ATG Split Squats (BW)",
         category: "WARMUP",
         targetSets: 2,
-        targetReps: "8/side",
-        week1Reps: 8,
+        targetReps: "6-8/side",
+        week1Reps: 6,
         week2Reps: 8,
         week1Weight: 0,
         week3Weight: 0,
         restSeconds: 30,
-        coachingCue: "[Warm-Up] 2x8/side. Gently press lumbar spine into floor; exhale as opposite arm/leg extend.",
-        progressionNotes: "Warm-Up — anterior core bracing.",
+        coachingCue: "[Warm-Up] 2x6–8/side. Hip mobility for Step-Ups + undoes WFH sitting.",
+        progressionNotes: "Warm-Up — Deep psoas/hip flexor length.",
+      },
+      {
+        name: "Copenhagen Planks",
+        category: "WARMUP",
+        targetSets: 2,
+        targetReps: "20s/side",
+        week1Reps: 20,
+        week2Reps: 20,
+        week1Weight: 0,
+        week3Weight: 0,
+        durationSeconds: 20,
+        restSeconds: 30,
+        coachingCue: "[Warm-Up] 2x20s/side. Lateral core & hip stability primer for Step-Ups + Suitcase Carries.",
+        progressionNotes: "Warm-Up — Adductors & lateral core bracing.",
+      },
+      {
+        name: "45° Back Extension Iso Hold",
+        category: "WARMUP",
+        targetSets: 2,
+        targetReps: "30s",
+        week1Reps: 30,
+        week2Reps: 30,
+        week1Weight: 0,
+        week3Weight: 0,
+        durationSeconds: 30,
+        restSeconds: 30,
+        coachingCue: "[Warm-Up] 2x30s. Neutral spine, hands behind head or light plate — builds erector endurance on non-deadlift day.",
+        progressionNotes: "Warm-Up — Spinal erector isometric endurance.",
       },
       // Main Working Lifts
       {
@@ -380,24 +413,52 @@ export const COLLIN_WORKOUT_DAYS: CollinWorkoutDaySpec[] = [
     cadence: "FRI",
     dayOfWeek: 5,
     restDaysAfter: 2,
+    warmupTargets: "QLs, Upper Glutes, Psoas, Spine Decompression",
     focus: "Posterior chain endurance, QL stability, controlled movement, and avoiding excessive lumbar extension.",
     exercises: [
-      // Warm-Up
+      // Upgraded Warm-Up
       {
-        name: "Cat-Camel",
+        name: "45° Side QL Holds (or Raises)",
         category: "WARMUP",
-        targetSets: 1,
-        targetReps: "8",
-        week1Reps: 8,
+        targetSets: 2,
+        targetReps: "15-20s/side",
+        week1Reps: 15,
+        week2Reps: 20,
+        week1Weight: 0,
+        week3Weight: 0,
+        durationSeconds: 20,
+        restSeconds: 30,
+        coachingCue: "[Warm-Up] 2x15–20s/side (or 2x8/side). On 45° bench turned sideways — directly targets QLs, upper glutes & lateral erectors.",
+        progressionNotes: "Warm-Up — QLs, upper glutes & lateral erectors.",
+      },
+      {
+        name: "Hip Airplanes (rack-assisted)",
+        category: "WARMUP",
+        targetSets: 2,
+        targetReps: "5/side",
+        week1Reps: 5,
+        week2Reps: 5,
+        week1Weight: 0,
+        week3Weight: 0,
+        restSeconds: 30,
+        coachingCue: "[Warm-Up] 2x5/side. Upper glutes & hip capsule prep before heavy Leg Press.",
+        progressionNotes: "Warm-Up — Upper glutes & hip capsule prep.",
+      },
+      {
+        name: "ATG Split Squats (BW)",
+        category: "WARMUP",
+        targetSets: 2,
+        targetReps: "6-8/side",
+        week1Reps: 6,
         week2Reps: 8,
         week1Weight: 0,
         week3Weight: 0,
         restSeconds: 30,
-        coachingCue: "[Warm-Up] 1x8. Gentle, pain-free spinal motion avoiding forced lumbar extension.",
-        progressionNotes: "Warm-Up — gentle spinal mobility.",
+        coachingCue: "[Warm-Up] 2x6–8/side. Active hip/knee prep for Leg Press.",
+        progressionNotes: "Warm-Up — Deep hip/knee prep.",
       },
       {
-        name: "Bird Dogs",
+        name: "Banded or KB Psoas March",
         category: "WARMUP",
         targetSets: 2,
         targetReps: "8/side",
@@ -406,35 +467,21 @@ export const COLLIN_WORKOUT_DAYS: CollinWorkoutDaySpec[] = [
         week1Weight: 0,
         week3Weight: 0,
         restSeconds: 30,
-        coachingCue: "[Warm-Up] 2x8/side. Core braced, hips level, controlled contralateral reach.",
-        progressionNotes: "Warm-Up — spinal stability priming.",
+        coachingCue: "[Warm-Up] 2x8/side. 2s top hold; keeps pelvis level, no lumbar rounding.",
+        progressionNotes: "Warm-Up — Short-range psoas & pelvic control.",
       },
       {
-        name: "Glute Bridges",
-        category: "WARMUP",
-        targetSets: 2,
-        targetReps: "12",
-        week1Reps: 12,
-        week2Reps: 12,
-        week1Weight: 0,
-        week3Weight: 0,
-        restSeconds: 30,
-        coachingCue: "[Warm-Up] 2x12. Posterior chain wake-up; squeeze glutes with ribs stacked over pelvis.",
-        progressionNotes: "Warm-Up — glute activation.",
-      },
-      {
-        name: "Hip Flexor Stretch",
+        name: "Active Scapular Pull-Ups (hang)",
         category: "WARMUP",
         targetSets: 1,
-        targetReps: "30 sec/side",
-        week1Reps: 30,
-        week2Reps: 30,
+        targetReps: "10",
+        week1Reps: 10,
+        week2Reps: 10,
         week1Weight: 0,
         week3Weight: 0,
-        durationSeconds: 30,
         restSeconds: 30,
-        coachingCue: "[Warm-Up] 30 sec/side. Posterior pelvic tilt and squeeze trailing glute without overarching low back.",
-        progressionNotes: "Warm-Up — hip mobility.",
+        coachingCue: "[Warm-Up] 1x10. Spinal decompression + shoulder set for Flat DB Bench.",
+        progressionNotes: "Warm-Up — Spine decompression & shoulder set.",
       },
       // Main Working Lifts
       {
@@ -599,11 +646,9 @@ export function buildCollinScheduledSessions(
             : ex.targetSets;
 
         const effectiveWeight =
-          isWarmup
-            ? 0
-            : week >= 3
-              ? ex.week3Weight
-              : ex.week1Weight;
+          week >= 3
+            ? ex.week3Weight
+            : ex.week1Weight;
 
         const effectiveReps =
           isWarmup
@@ -642,7 +687,7 @@ export function buildCollinScheduledSessions(
         weekNumber: week,
         dayNumber: day.dayNumber,
         scheduledDate,
-        notes: `Week ${week} — ${day.name} • ${weekSummaryMap[week]} • Focus: ${day.focus}`,
+        notes: `Week ${week} — ${day.name} • ${weekSummaryMap[week]} • Warm-Up Targets: ${day.warmupTargets} • Focus: ${day.focus}`,
         exercises,
       });
     }
@@ -658,7 +703,7 @@ export function buildCollinScheduledSessions(
 export async function ensureCollinTrainingProgram(
   prisma: any,
   options?: { forceResetPlanned?: boolean; startDate?: string }
-): Promise<{ created: boolean; programId?: string; scheduledCount?: number; skippedReason?: string } | null> {
+): Promise<{ created: boolean; updated?: boolean; programId?: string; scheduledCount?: number; skippedReason?: string } | null> {
   try {
     if (
       !prisma?.trainingProgram ||
@@ -693,11 +738,138 @@ export async function ensureCollinTrainingProgram(
         clientId: collinClient.id,
         name: COLLIN_PROGRAM_NAME,
       },
-      select: { id: true, status: true },
+      select: {
+        id: true,
+        status: true,
+        startDate: true,
+        workoutTemplates: {
+          select: {
+            exercises: {
+              select: { name: true },
+            },
+          },
+        },
+      },
     });
 
-    if (existingProgram && !options?.forceResetPlanned) {
+    const existingExerciseNames: string[] = Array.isArray(existingProgram?.workoutTemplates)
+      ? existingProgram.workoutTemplates.flatMap((wt: any) =>
+          (wt.exercises || []).map((e: any) => String(e.name || ""))
+        )
+      : [];
+
+    // Detect if existing live program still uses legacy warm-ups (before ATG Split Squats upgrade)
+    const needsWarmupUpgrade =
+      !!existingProgram &&
+      Array.isArray(existingProgram.workoutTemplates) &&
+      existingProgram.workoutTemplates.length > 0 &&
+      !existingExerciseNames.includes(COLLIN_WARMUP_VERSION_MARKER);
+
+    if (existingProgram && !options?.forceResetPlanned && !needsWarmupUpgrade) {
       return { created: false, programId: existingProgram.id };
+    }
+
+    // 2b. Non-destructive in-place upgrade of templates + uncompleted PLANNED sessions
+    if (
+      existingProgram &&
+      needsWarmupUpgrade &&
+      !options?.forceResetPlanned &&
+      typeof prisma.programWorkoutTemplate?.deleteMany === "function" &&
+      typeof prisma.trainingProgram?.update === "function"
+    ) {
+      const programId = existingProgram.id;
+      const effectiveStart = existingProgram.startDate || COLLIN_PROGRAM_START_DATE;
+
+      await prisma.programWorkoutTemplate.deleteMany({
+        where: { programId },
+      });
+
+      await prisma.trainingProgram.update({
+        where: { id: programId },
+        data: {
+          description: COLLIN_PROGRAM_DESCRIPTION,
+          notes: COLLIN_PROGRAM_NOTES,
+          workoutTemplates: {
+            create: COLLIN_WORKOUT_DAYS.map((day, idx) => ({
+              name: day.name,
+              order: idx,
+              cadence: day.cadence,
+              dayOfWeek: day.dayOfWeek,
+              restDaysAfter: day.restDaysAfter,
+              exercises: {
+                create: day.exercises.map((ex, exIdx) => ({
+                  name: ex.name,
+                  order: exIdx,
+                  category: ex.category,
+                  targetSets: ex.targetSets,
+                  targetReps: ex.targetReps,
+                  suggestedWeight: ex.week1Weight,
+                  rpe: ex.rpe ?? null,
+                  supersetGroup: null,
+                  restSeconds: ex.restSeconds,
+                  coachingCue: ex.coachingCue,
+                  progressionNotes: ex.progressionNotes,
+                })),
+              },
+            })),
+          },
+        },
+      });
+
+      let updatedSessions = 0;
+      if (
+        typeof prisma.workoutSession?.findMany === "function" &&
+        typeof prisma.workoutSession?.update === "function" &&
+        typeof prisma.workoutExercise?.deleteMany === "function"
+      ) {
+        const plannedSessions = await prisma.workoutSession.findMany({
+          where: {
+            programId,
+            status: "PLANNED",
+            deletedAt: null,
+          },
+          select: { id: true, programWeek: true, programDay: true },
+        });
+
+        const freshSpecs = buildCollinScheduledSessions(effectiveStart);
+        for (const ps of plannedSessions) {
+          const matchingSpec = freshSpecs.find(
+            (s) => s.weekNumber === (ps.programWeek || 1) && s.dayNumber === (ps.programDay || 1)
+          );
+          if (!matchingSpec) continue;
+
+          await prisma.workoutExercise.deleteMany({
+            where: { workoutSessionId: ps.id },
+          });
+
+          await prisma.workoutSession.update({
+            where: { id: ps.id },
+            data: {
+              notes: matchingSpec.notes,
+              exercises: {
+                create: matchingSpec.exercises.map((ex) => ({
+                  name: ex.name,
+                  order: ex.order,
+                  category: ex.category,
+                  supersetGroup: null,
+                  restSeconds: ex.restSeconds,
+                  sets: {
+                    create: ex.sets,
+                  },
+                })),
+              },
+            },
+          });
+          updatedSessions++;
+        }
+      }
+
+      return {
+        created: false,
+        updated: true,
+        programId,
+        scheduledCount: updatedSessions,
+      };
     }
 
     // 3. Locate Coach Jose Dildine (or fallback to client's owner trainerId)

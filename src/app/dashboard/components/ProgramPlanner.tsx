@@ -2493,13 +2493,21 @@ export function ProgramPlanner({
                           <div style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "#b45309", marginBottom: "6px" }}>
                             🔥 Warm-Up &amp; Mobility
                           </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                             {warmups.map((ex, idx) => (
-                              <div key={ex.id || idx} style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "12.5px", color: "#78350f" }}>
-                                <span style={{ fontWeight: 700 }}>{ex.name}</span>
-                                <span style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
-                                  {ex.targetSets} × {ex.targetReps}
-                                </span>
+                              <div key={ex.id || idx} style={{ fontSize: "12.5px", color: "#78350f" }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                                  <span style={{ fontWeight: 700 }}>{ex.name}</span>
+                                  <span style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                                    {ex.targetSets} × {ex.targetReps}
+                                    {ex.suggestedWeight && ex.suggestedWeight > 0 ? ` · ${ex.suggestedWeight} lbs` : ""}
+                                  </span>
+                                </div>
+                                {ex.coachingCue && (
+                                  <div style={{ fontSize: "11.5px", color: "#92400e", marginTop: "1px", lineHeight: 1.35 }}>
+                                    {ex.coachingCue.replace(/^\[Warm-Up\]\s*/i, "")}
+                                  </div>
+                                )}
                               </div>
                             ))}
                           </div>
